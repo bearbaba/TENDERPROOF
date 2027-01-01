@@ -1,0 +1,251 @@
+{
+  "txs": [
+    {
+      "label": "create_tender",
+      "tx": "0x54acb28dea73c797af5ba9c9fc8089e20266beaae736d43637a19a678af9589e",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "submit_bid_ba",
+      "tx": "0xfbd0ae24680041f7b8d55b4bcf582e69f38d478783a1dc00c7c7c1ea57e43381",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "submit_bid_bb",
+      "tx": "0x85ece36ddcc2b14483ae65f285c4c22025b13475c52ae47f173ecf58d0eae385",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "submit_bid_bg",
+      "tx": "0xbb0598e49336ff590148a3abc6c9831d0660eab97e7f563d05b0de33a679f0f4",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "score_ba_0",
+      "tx": "0x1a51e0cfaecde2a1404c948a5ead2595d22e6a335fee5cd41ed26e08e9de9dfc",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "score_bb_0",
+      "tx": "0xdfaa52562f5315b8fa28b4a9bbe52451d97fe14076a40c0b159cc3b902447147",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "score_bg_0",
+      "tx": "0x6bbdeb1d1451dd887b7da09cb63c25b845c4f8b9decd4d1e7dab0f1ffd5d6208",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "finalize_award",
+      "tx": "0xdd3f7b135b4758109758cc1f02e5628403fa6f78ff58ab286a33ebf024f98ced",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "submit_delivery",
+      "tx": "0xc2b1f59e44ae0d32b2be0d1da3f18ddfef3200028bea91a99b83c2fca02eb36a",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "judge_mismatch_0",
+      "tx": "0x3fb812255fbc309e83e6e6e3118535d4e0eacab6b72d0058b0a7c8c2b89918c7",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "settle_mismatch_must_fail",
+      "tx": "0xf8ab6cbb51cf82dd21a2573824ea0a6af469af8afabc938733bd2efbf4580917",
+      "exec": "FINISHED_WITH_ERROR"
+    },
+    {
+      "label": "expire_unjudged_delivery",
+      "tx": "0x720e6652fa340ac4abb324ef35bd3af5c02ad4f6bea85b718e5baeb9c00b20e4",
+      "exec": "FINISHED_WITH_RETURN"
+    },
+    {
+      "label": "withdraw_buyer",
+      "tx": "0x2606a0679d23ce2fe6128c4414e41cefb7fd39c5713b817818cbdc7e1999dd76",
+      "exec": "FINISHED_WITH_RETURN"
+    }
+  ],
+  "protocol": "tenderproof-v3.3",
+  "chain": "studionet",
+  "chain_id": 61999,
+  "wallet": "0x5ca25dEE4373049BC99767Ea64644FC97a2b9CF0",
+  "tests": "150 passed",
+  "source_sha256": "f0777f1e48abe7c0b29110b77c5bc249aea11dd1d1092ba3c31488c549445579",
+  "source_bytes": 40532,
+  "contract": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E",
+  "deploy_tx": "0x066e06b3849b3dcf2dfeb084d1e001976b410e9b48f9fdbd8bdc5df4d37bc2e2",
+  "explorer": "https://explorer-studio.genlayer.com/address/0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E",
+  "bids_snapshot": {
+    "ba": {
+      "bid_id": "ba",
+      "compliance": 80,
+      "eligible": true,
+      "evidence_sha256": "5aaa94798493f8a621c354e2ba8a4d262ea1cb988bad4e235f2ef2839608f90c",
+      "pinned_quote": "Alpha supplies rugged tablets with warranty",
+      "price": 90000000000000000,
+      "proposal_url": "https://raw.githubusercontent.com/bearbaba/TENDERPROOF/main/docs/proposal-alpha.html",
+      "quality": 60,
+      "quality_score_band": 60,
+      "rationale": "The proposal addresses all mandatory specification items and outlines a basic rollout with staged installation, asset tagging, a spare pool, and acceptance testing. However, it provides no technical specifications, named device management solution, or evidenced track record to substantiate the claims.",
+      "risk": 50,
+      "score_attempts": 0,
+      "score_next_attempt_at": 0,
+      "score_status": "SCORED",
+      "submitted_at": 1798781741,
+      "summary": "alpha rugged tablet supply warranty training rollout device management plan",
+      "summary_sha256": "116a8afecbcc9420d35751d477268c9b1386f16c54e14b13714af77bcd3b1695",
+      "supplier": "0xfc9ed9c21195177759ff17cf8b89e16c8599401b",
+      "tender_id": "demo-v33",
+      "total_bps": 6840
+    },
+    "bb": {
+      "bid_id": "bb",
+      "compliance": 90,
+      "eligible": true,
+      "evidence_sha256": "47d6f9f6ace38c1cf9ddaeae159da077693fa55daac7de022fdbc6d844b72137",
+      "pinned_quote": "Beta supplies rugged tablets with warranty",
+      "price": 80000000000000000,
+      "proposal_url": "https://raw.githubusercontent.com/bearbaba/TENDERPROOF/main/docs/proposal-beta-v33.html",
+      "quality": 60,
+      "quality_score_band": 40,
+      "rationale": "The bid addresses all mandatory requirements but provides minimal supporting evidence; rollout mentions key activities but lacks detail or proof of delivery capability.",
+      "risk": 60,
+      "score_attempts": 0,
+      "score_next_attempt_at": 0,
+      "score_status": "SCORED",
+      "submitted_at": 1798781801,
+      "summary": "beta compliant tablet procurement installation enrolment spares acceptance support",
+      "summary_sha256": "8417fff5e8f8c5b5c78cfefe857b0a5112a829a2549614873d4932087ffe1adf",
+      "supplier": "0xdcf1f20650535aadaa12b14e07dfbf1e62e7ba2c",
+      "tender_id": "demo-v33",
+      "total_bps": 5800
+    },
+    "bg": {
+      "bid_id": "bg",
+      "compliance": 10,
+      "eligible": false,
+      "evidence_sha256": "19946bbaf3d10393074bb606e4e717f8e8879829e4e42d1fe98090bc95e6ff4b",
+      "pinned_quote": "Gamma offers cheap tablets only, no warranty",
+      "price": 50000000000000000,
+      "proposal_url": "https://raw.githubusercontent.com/bearbaba/TENDERPROOF/main/docs/proposal-gamma.html",
+      "quality": 0,
+      "quality_score_band": 0,
+      "rationale": "The bid meets only the quantity requirement (forty tablets) while explicitly omitting device management, three-year warranty, on-site training, and rugged hardware, making it non-compliant on multiple mandatory items. No rollout plan is offered and the buyer bears all installation and support burden, presenting severe delivery risk.",
+      "risk": 90,
+      "score_attempts": 0,
+      "score_next_attempt_at": 0,
+      "score_status": "SCORED",
+      "submitted_at": 1798781858,
+      "summary": "gamma cheap tablets as-is no warranty no training buyer installs alone",
+      "summary_sha256": "8a88884f87496c113f0fadd5135fc1594d8d1d6d84bd418a9567074d72043fea",
+      "supplier": "0x6a026ecd7e1f33d7dbd359fb320e8fdda85d2590",
+      "tender_id": "demo-v33",
+      "total_bps": -1
+    }
+  },
+  "eligible_count": 2,
+  "tender_after_award": {
+    "award_rationale": "Bid ba won with total 6840/10000 (compliance 80, quality 60, risk 50, price 90000000000000000 of cap 100000000000000000). The proposal addresses all mandatory specification items and outlines a basic rollout with staged installation, asset tagging, a spare pool, and acceptance testing. However, it provides no technical specifications, named device management solution, or evidenced track record to substantiate the claims.",
+    "awarded_at": 1798782216,
+    "bid_ids": [
+      "ba",
+      "bb",
+      "bg"
+    ],
+    "budget_cap": 100000000000000000,
+    "buyer": "0x5ca25dee4373049bc99767ea64644fc97a2b9cf0",
+    "created_at": 1798781695,
+    "deadline": 1798781875,
+    "delivery": {},
+    "delivery_deadline": 1798782396,
+    "delivery_secs": 180,
+    "grace_secs": 180,
+    "inconclusive_winner_bp": 3333,
+    "quality_weight_bps": 7000,
+    "rubric": "Compliance with mandatory hardware and warranty terms, quality of rollout plan, delivery risk evidence.",
+    "rubric_sha256": "8db065a6f2515dbe05f31b1a7df0c280d4c3a6a76bf94a400eac6dec8213f0a2",
+    "score_deadline": 1798785475,
+    "spec_sha256": "ddba1ce69efc91efa4d76010b3b6adf5b629bea2fcbee6897e726419eff50cc9",
+    "specification": "Supply and install forty rugged tablets with device management, three year warranty, delivery within thirty days and on-site training for staff.",
+    "status": "AWARDED",
+    "tender_id": "demo-v33",
+    "title": "Tablets",
+    "winner": "0xfc9ed9c21195177759ff17cf8b89e16c8599401b",
+    "winning_bid": "ba",
+    "winning_price": 90000000000000000
+  },
+  "delivery_after_mismatch": {
+    "delivered_percent": -1,
+    "evidence_sha256": "dbf71f9487fa706f54369d857fe35f322ebde9f1886c3b704457134089cda57a",
+    "evidence_url": "https://raw.githubusercontent.com/bearbaba/TENDERPROOF/main/docs/delivery-mismatch.html",
+    "judge_attempts": 1,
+    "judge_history": [
+      "PIN_MISMATCH"
+    ],
+    "judge_next_attempt_at": 1798782907,
+    "judge_status": "PIN_MISMATCH",
+    "mismatch_seen": true,
+    "note": "boxes arrived",
+    "pinned_quote": "Forty tablets installed, training completed",
+    "rationale": "Inconclusive (PIN_MISMATCH: pinned quote absent); no money settled, retryable.",
+    "submitted_at": 1798782268
+  },
+  "tender": {
+    "award_rationale": "Bid ba won with total 6840/10000 (compliance 80, quality 60, risk 50, price 90000000000000000 of cap 100000000000000000). The proposal addresses all mandatory specification items and outlines a basic rollout with staged installation, asset tagging, a spare pool, and acceptance testing. However, it provides no technical specifications, named device management solution, or evidenced track record to substantiate the claims. Expired unjudged past the hard deadline; full winning price refunded to buyer, winner paid nothing.",
+    "awarded_at": 1798782216,
+    "bid_ids": [
+      "ba",
+      "bb",
+      "bg"
+    ],
+    "budget_cap": 100000000000000000,
+    "buyer": "0x5ca25dee4373049bc99767ea64644fc97a2b9cf0",
+    "created_at": 1798781695,
+    "deadline": 1798781875,
+    "delivery": {
+      "delivered_percent": 0,
+      "evidence_sha256": "dbf71f9487fa706f54369d857fe35f322ebde9f1886c3b704457134089cda57a",
+      "evidence_url": "https://raw.githubusercontent.com/bearbaba/TENDERPROOF/main/docs/delivery-mismatch.html",
+      "judge_attempts": 1,
+      "judge_history": [
+        "PIN_MISMATCH"
+      ],
+      "judge_next_attempt_at": 1798782907,
+      "judge_status": "EXPIRED",
+      "mismatch_seen": true,
+      "note": "boxes arrived",
+      "pinned_quote": "Forty tablets installed, training completed",
+      "rationale": "Expired unjudged past the hard deadline; full winning price refunded to buyer, winner paid nothing.",
+      "submitted_at": 1798782268
+    },
+    "delivery_deadline": 1798782396,
+    "delivery_secs": 180,
+    "grace_secs": 180,
+    "inconclusive_winner_bp": 3333,
+    "quality_weight_bps": 7000,
+    "rubric": "Compliance with mandatory hardware and warranty terms, quality of rollout plan, delivery risk evidence.",
+    "rubric_sha256": "8db065a6f2515dbe05f31b1a7df0c280d4c3a6a76bf94a400eac6dec8213f0a2",
+    "score_deadline": 1798785475,
+    "spec_sha256": "ddba1ce69efc91efa4d76010b3b6adf5b629bea2fcbee6897e726419eff50cc9",
+    "specification": "Supply and install forty rugged tablets with device management, three year warranty, delivery within thirty days and on-site training for staff.",
+    "status": "EXPIRED",
+    "tender_id": "demo-v33",
+    "title": "Tablets",
+    "winner": "0xfc9ed9c21195177759ff17cf8b89e16c8599401b",
+    "winning_bid": "ba",
+    "winning_price": 90000000000000000
+  },
+  "stats": {
+    "bids_created": 3,
+    "conserved": true,
+    "protocol": "tenderproof-v3.3",
+    "residual_wei": 0,
+    "tenders_created": 1,
+    "total_credits_wei": 0,
+    "total_deposited_wei": 100000000000000000,
+    "total_held_wei": 0,
+    "total_withdrawn_wei": 100000000000000000
+  },
+  "residual_wei": 0
+}

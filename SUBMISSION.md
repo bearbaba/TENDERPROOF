@@ -5,4 +5,4 @@ One-liner: Transparent procurement where validator LLMs score hash-locked bids a
 Description: Buyer funds a budget cap and publishes an immutable specification, rubric and quality/price weight. Suppliers submit one hash-locked proposal each (pinned quote + sha256 of the judged excerpt). Validators independently re-fetch and re-score compliance/quality/risk, agreeing exactly on the canonical decision field (eligibility + quality-score band), so validator score wobble cannot flip the winner; fetch/AI failures are inconclusive and retryable, never punitive zeros. Deterministic code computes price scores, totals, winner, refunds and delivery release; the delivery clock starts at award. Accounting invariant deposited = held + credits + withdrawn is asserted on every money write.
 
 Evidence: GitHub repo, 150 contract tests, Studionet contract + demo transactions in artifacts/evidence-v33.json.
-Contract: https://explorer-studio.genlayer.com/address/0x56d103b42bFA59c0232cE7B8d0db332377FEbbF3
+Contract: https://explorer-studio.genlayer.com/address/0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E
