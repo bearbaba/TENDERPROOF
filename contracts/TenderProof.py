@@ -56,7 +56,7 @@ MAX_GRACE_SECS = 30 * 24 * 3600
 MAX_SCORE_ATTEMPTS = 3
 MAX_DELIVERY_ATTEMPTS = 3
 RETRY_COOLDOWN_SECS = 600  # inconclusive attempts cannot be burned instantly
-DECISION_BAND = 5  # decision fields canonicalized to 5-point bands
+DECISION_BAND = 10  # decision fields canonicalized to 10-point bands
 COMPLIANCE_MIN = 60
 RISK_MAX = 80
 NEAR_DUP_BP = 8500
@@ -290,7 +290,7 @@ def _score_nondet(spec, rubric, summary, price, cap, url, pin,
                                      "reason"},
                  "score schema must be exactly 4 keys")
         # Canonical decision fields: compliance/quality floor to a
-        # 5-point band, risk ceils (never crosses a threshold in the
+        # 10-point band, risk ceils (never crosses a threshold in the
         # supplier's favour). Consensus is exact on these values, so
         # a +/-15 raw wobble can never flip eligibility or winner.
         result = {"outcome": "SCORED", "detail": "",

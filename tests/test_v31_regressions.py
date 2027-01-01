@@ -27,7 +27,7 @@ def judge(h, llm, page=DELIVERY, now=None):
 
 
 # P0-1: +/-15 validator spread must not change the winner: decision
-# fields are canonicalized to 5-point bands and consensus is exact
+# fields are canonicalized to 10-point bands and consensus is exact
 # on the canonical value.
 @pytest.mark.parametrize("leader,validator", [
     (scores(90, 90, 20), scores(90, 75, 20)),   # quality -15
@@ -47,14 +47,14 @@ def test_score_same_band_agrees_and_canonicalizes(h):
     assert h.score("ba", (scores(91, 94, 21),
                           scores(94, 91, 24))) == "SCORED"
     b = h.get_bid("ba")
-    assert (b["compliance"], b["quality"], b["risk"]) == (90, 90, 25)
+    assert (b["compliance"], b["quality"], b["risk"]) == (90, 90, 30)
 
 
 @pytest.mark.parametrize("raw,canon,eligible", [
     (scores(64, 90, 20), (60, 90, 20), True),
-    (scores(59, 90, 20), (55, 90, 20), False),
+    (scores(59, 90, 20), (50, 90, 20), False),
     (scores(90, 90, 79), (90, 90, 80), True),
-    (scores(90, 90, 81), (90, 90, 85), False),
+    (scores(90, 90, 81), (90, 90, 90), False),
 ])
 def test_canonical_thresholds_never_cross(h, raw, canon, eligible):
     h.create(); h.bid()

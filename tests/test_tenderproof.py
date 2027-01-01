@@ -328,7 +328,7 @@ def test_validator_threshold_disagreement(h, leader, mine):
 
 def test_validator_within_tolerance_agrees(h):
     h.create(); h.bid()
-    # same canonical 5-point bands (90/90/25) agree
+    # same canonical 10-point bands (90/90/30) agree
     assert h.score("ba", (scores(91, 92, 22),
                           scores(94, 94, 24))) == "SCORED"
 
@@ -460,7 +460,7 @@ def test_delivery_full(h):
 def test_delivery_split_conserves(h, pct):
     h.awarded(); submit_delivery(h)
     judge(h, {"delivered_percent": pct, "reason": "partial"})
-    paid = 9 * GEN * (pct // 5 * 5) // 100  # canonical 5-pt band
+    paid = 9 * GEN * (pct // 10 * 10) // 100  # canonical 10-pt band
     assert h.credit(ALICE) == paid
     assert h.credit(BUYER) == GEN + (9 * GEN - paid)
     h.assert_conserved()
@@ -516,7 +516,7 @@ def test_delivery_zero_boundary_disagreement(h):
     h.awarded(); submit_delivery(h)
     with pytest.raises(tp.gl.vm.UserError):
         judge(h, ({"delivered_percent": 0, "reason": "x"},
-                  {"delivered_percent": 5, "reason": "y"}))
+                  {"delivered_percent": 15, "reason": "y"}))
 
 
 def test_inconclusive_delivery_settle_timing(h):
