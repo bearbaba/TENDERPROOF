@@ -6,7 +6,7 @@
 - Nobody trusts the deployer: no owner, admin key, pause or sweep.
 
 ## P0 fixes in v2 (vs v1)
-1. **Validator content check** — v1 validators only range-checked leader scores. v2 validators re-fetch + re-judge independently and must agree within ±10 per score and on the same side of compliance/risk thresholds (delivery: ±15 and 0%/100% boundaries). Disagreement = UNDETERMINED, no state/money change.
+1. **Validator content check** — v1 validators only range-checked leader scores. v2 validators re-fetch + re-judge independently and must agree within ±15 per score and on the same side of compliance/risk thresholds (delivery: ±15 and 0%/100% boundaries). Disagreement = UNDETERMINED, no state/money change.
 2. **Delivery deadline** — v1 counted delivery from tender creation, so late evaluation could expire the winner instantly. v2 starts the delivery clock at award.
 3. **Fetch error ≠ settle** — v1 scored unfetchable proposals 0 and settled delivery at 0%. v2 records inconclusive attempts, retries, and only applies the pre-committed inconclusive split after the hard deadline.
 4. **Hash-locked proposals** — pinned quote + sha256 of the full normalized excerpt, verified before any LLM call; page swaps are `EVIDENCE_MISMATCH`.

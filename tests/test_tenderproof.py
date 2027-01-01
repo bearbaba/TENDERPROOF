@@ -318,7 +318,7 @@ def test_validator_content_disagreement_aborts(h):
 @pytest.mark.parametrize("leader,mine", [
     (scores(59, 90, 20), scores(61, 90, 20)),
     (scores(90, 90, 79), scores(90, 90, 81)),
-    (scores(90, 90, 20), scores(90, 75, 20)),
+    (scores(90, 90, 20), scores(90, 70, 20)),
 ])
 def test_validator_threshold_disagreement(h, leader, mine):
     h.create(); h.bid()
