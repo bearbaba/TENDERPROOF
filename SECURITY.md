@@ -19,3 +19,9 @@
 - Sybil suppliers with genuinely different proposals are bounded by the 24-bid cap and duplicate checks, not eliminated.
 - A supplier whose page stays down through the score window is excluded rather than scored — availability is part of bidding.
 - Testnet demo only; not audited for mainnet value.
+
+## P0 fixes in v3.1 (ChatGPT adversarial review)
+1. **Decision-field consensus** — ±15 tolerance could flip the winner. Scores/delivery percent are canonicalized to 5-point bands (compliance/quality/delivery floor, risk ceil) and validators must agree exactly on canonical values; ranking and payout use canonical values only.
+2. **Unjudged inconclusive settle** — a delivery nobody judged could collect the inconclusive split, and bps were truncated to percent. Settle now requires >=1 judge attempt that returned inconclusive, and pays exact `price * bp / 10000`.
+3. **Score after deadline** — `score_bid` now rejects calls after `score_deadline`.
+Regression tests: `tests/test_v31_regressions.py` (failed before, pass after; 130 total).

@@ -40,7 +40,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-PROTOCOL = "tenderproof-v2"
+PROTOCOL = "tenderproof-v3.1"
 BPS = 10000
 MAX_BIDS = 24
 MIN_CAP_WEI = 10 ** 15
@@ -56,8 +56,7 @@ MAX_GRACE_SECS = 30 * 24 * 3600
 MAX_SCORE_ATTEMPTS = 3
 MAX_DELIVERY_ATTEMPTS = 3
 RETRY_COOLDOWN_SECS = 600  # inconclusive attempts cannot be burned instantly
-SCORE_TOLERANCE = 15
-DELIVERY_TOLERANCE = 15
+DECISION_BAND = 5  # decision fields canonicalized to 5-point bands
 COMPLIANCE_MIN = 60
 RISK_MAX = 80
 NEAR_DUP_BP = 8500
@@ -290,10 +289,16 @@ def _score_nondet(spec, rubric, summary, price, cap, url, pin,
         _require(set(raw.keys()) == {"compliance", "quality", "risk",
                                      "reason"},
                  "score schema must be exactly 4 keys")
+        # Canonical decision fields: compliance/quality floor to a
+        # 5-point band, risk ceils (never crosses a threshold in the
+        # supplier's favour). Consensus is exact on these values, so
+        # a +/-15 raw wobble can never flip eligibility or winner.
         result = {"outcome": "SCORED", "detail": "",
-                  "compliance": _strict_int(raw, "compliance", 0, 100),
-                  "quality": _strict_int(raw, "quality", 0, 100),
-                  "risk": _strict_int(raw, "risk", 0, 100),
+                  "compliance": _band_down(
+                      _strict_int(raw, "compliance", 0, 100)),
+                  "quality": _band_down(
+                      _strict_int(raw, "quality", 0, 100)),
+                  "risk": _band_up(_strict_int(raw, "risk", 0, 100)),
                   "delivered_percent": -1}
         _require(isinstance(raw["reason"], str)
                  and len(raw["reason"].strip()) > 0, "reason empty")
@@ -324,7 +329,8 @@ def _delivery_nondet(spec, rubric, note, url, pin, evidence_hash) -> dict:
         _require(isinstance(raw, dict), "verdict is not an object")
         _require(set(raw.keys()) == {"delivered_percent", "reason"},
                  "verdict schema must be exactly 2 keys")
-        percent = _strict_int(raw, "delivered_percent", 0, 100)
+        percent = _band_down(
+            _strict_int(raw, "delivered_percent", 0, 100))
         _require(isinstance(raw["reason"], str)
                  and len(raw["reason"].strip()) > 0, "reason empty")
         return {"outcome": "JUDGED", "detail": "", "compliance": -1,
@@ -333,6 +339,14 @@ def _delivery_nondet(spec, rubric, note, url, pin, evidence_hash) -> dict:
                 "reason": _clean(raw["reason"], MAX_REASON)}
     except Exception:
         return _inconclusive("AI_ERROR", "model or schema failure")
+
+
+def _band_down(value: int) -> int:
+    return value // DECISION_BAND * DECISION_BAND
+
+
+def _band_up(value: int) -> int:
+    return min(100, -(-value // DECISION_BAND) * DECISION_BAND)
 
 
 def _eligible(scores: dict) -> bool:
@@ -345,14 +359,10 @@ def _scores_agree(leader: dict, mine: dict) -> bool:
         return (leader["outcome"] == mine["outcome"]
                 and leader["detail"] == mine["detail"]
                 and leader["outcome"] in INCONCLUSIVE)
-    if _eligible(leader) != _eligible(mine):
-        return False
-    if (leader["compliance"] >= COMPLIANCE_MIN) != \
-            (mine["compliance"] >= COMPLIANCE_MIN):
-        return False
-    if (leader["risk"] <= RISK_MAX) != (mine["risk"] <= RISK_MAX):
-        return False
-    return all(abs(leader[k] - mine[k]) <= SCORE_TOLERANCE
+    # Exact agreement on canonical decision fields: any band
+    # difference is disagreement and the transaction aborts with
+    # no state change, however close the raw scores were.
+    return all(leader[k] == mine[k]
                for k in ("compliance", "quality", "risk"))
 
 
@@ -361,10 +371,8 @@ def _delivery_agree(leader: dict, mine: dict) -> bool:
         return (leader["outcome"] == mine["outcome"]
                 and leader["detail"] == mine["detail"]
                 and leader["outcome"] in INCONCLUSIVE)
-    a, b = leader["delivered_percent"], mine["delivered_percent"]
-    if (a == 0) != (b == 0) or (a == 100) != (b == 100):
-        return False
-    return abs(a - b) <= DELIVERY_TOLERANCE
+    return (leader["delivered_percent"]
+            == mine["delivered_percent"])
 
 
 def _total_bps(quality: int, risk: int, price: int, lowest: int,
@@ -571,6 +579,8 @@ class TenderProof(gl.Contract):
         _require(t["status"] == "OPEN", "tender already decided")
         now = _now()
         _require(now > t["deadline"], "bidding still open")
+        _require(now <= t["score_deadline"],
+                 "score deadline passed")
         b = self._bid(tender_id, bid_id)
         _require(b["score_status"] != "SCORED", "bid already scored")
         _require(b["score_attempts"] < MAX_SCORE_ATTEMPTS,
@@ -697,9 +707,10 @@ class TenderProof(gl.Contract):
         return "SUBMITTED"
 
     def _settle_delivery(self, t: dict, percent: int,
-                         rationale: str) -> int:
+                         rationale: str, paid_override: int = -1) -> int:
         price = t["winning_price"]
-        paid = price * percent // 100
+        paid = (paid_override if paid_override >= 0
+                else price * percent // 100)
         t["status"] = "DELIVERED"
         t["delivery"]["judge_status"] = "JUDGED"
         t["delivery"]["delivered_percent"] = percent
@@ -770,11 +781,21 @@ class TenderProof(gl.Contract):
                  "no inconclusive delivery to settle")
         _require(_now() > t["delivery_deadline"] + t["grace_secs"],
                  "hard delivery deadline not reached")
-        percent = t["inconclusive_winner_bp"] // 100
+        d = t["delivery"]
+        # Never judged is not inconclusive: at least one real judge
+        # attempt must have come back inconclusive before the
+        # pre-committed split can pay the winner anything.
+        _require(d["judge_attempts"] >= 1
+                 and d["judge_status"] in INCONCLUSIVE,
+                 "delivery was never judged inconclusive")
+        bp = t["inconclusive_winner_bp"]
+        percent = bp // 100
+        t["delivery"]["inconclusive_bp"] = bp
         return self._settle_delivery(
             t, percent,
             "Delivery evidence stayed inconclusive past the hard "
-            "deadline; pre-committed inconclusive split applied.")
+            "deadline; pre-committed inconclusive split applied.",
+            paid_override=t["winning_price"] * bp // BPS)
 
     @gl.public.write
     def cancel(self, tender_id: str) -> str:
