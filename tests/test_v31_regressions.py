@@ -27,13 +27,13 @@ def judge(h, llm, page=DELIVERY, now=None):
 
 
 # P0-1: +/-15 validator spread must not change the winner: decision
-# fields are canonicalized to 10-point bands and consensus is exact
+# fields are canonicalized to decision bands and consensus is exact
 # on the canonical value.
 @pytest.mark.parametrize("leader,validator", [
     (scores(90, 90, 20), scores(90, 75, 20)),   # quality -15
-    (scores(90, 90, 20), scores(90, 90, 35)),   # risk +15
-    (scores(90, 90, 20), scores(75, 90, 20)),   # compliance -15
-    (scores(90, 90, 20), scores(90, 84, 20)),   # quality band differs
+    (scores(90, 90, 20), scores(90, 90, 60)),   # risk band differs
+    (scores(90, 90, 20), scores(55, 90, 20)),   # eligibility differs
+    (scores(90, 90, 20), scores(90, 70, 20)),   # quality band differs
 ])
 def test_score_band_disagreement_aborts(h, leader, validator):
     h.create(); h.bid()

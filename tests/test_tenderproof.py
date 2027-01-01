@@ -397,8 +397,8 @@ def test_worked_example_winner_and_refund(h):
     h.awarded()
     t = h.tender()
     assert t["winner"] == ALICE and t["winning_price"] == 9 * GEN
-    assert h.get_bid("ba")["total_bps"] == 8070
-    assert h.get_bid("bb")["total_bps"] == 7690
+    assert h.get_bid("ba")["total_bps"] == 7580
+    assert h.get_bid("bb")["total_bps"] == 7200
     assert h.credit(BUYER) == GEN  # unspent cap
     h.assert_conserved()
 
@@ -460,7 +460,7 @@ def test_delivery_full(h):
 def test_delivery_split_conserves(h, pct):
     h.awarded(); submit_delivery(h)
     judge(h, {"delivered_percent": pct, "reason": "partial"})
-    paid = 9 * GEN * (pct // 10 * 10) // 100  # canonical 10-pt band
+    paid = 9 * GEN * (pct // 20 * 20) // 100  # canonical 20-pt band
     assert h.credit(ALICE) == paid
     assert h.credit(BUYER) == GEN + (9 * GEN - paid)
     h.assert_conserved()
@@ -516,7 +516,7 @@ def test_delivery_zero_boundary_disagreement(h):
     h.awarded(); submit_delivery(h)
     with pytest.raises(tp.gl.vm.UserError):
         judge(h, ({"delivered_percent": 0, "reason": "x"},
-                  {"delivered_percent": 15, "reason": "y"}))
+                  {"delivered_percent": 25, "reason": "y"}))
 
 
 def test_inconclusive_delivery_settle_timing(h):

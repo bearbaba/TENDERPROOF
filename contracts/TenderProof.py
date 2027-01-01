@@ -56,7 +56,8 @@ MAX_GRACE_SECS = 30 * 24 * 3600
 MAX_SCORE_ATTEMPTS = 3
 MAX_DELIVERY_ATTEMPTS = 3
 RETRY_COOLDOWN_SECS = 600  # inconclusive attempts cannot be burned instantly
-DECISION_BAND = 10  # decision fields canonicalized to 10-point bands
+SCORE_BAND = 10  # stored scores canonicalized to 10-point bands
+DECISION_BAND = 20  # consensus decision field: quality-score band
 COMPLIANCE_MIN = 60
 RISK_MAX = 80
 NEAR_DUP_BP = 8500
@@ -235,8 +236,8 @@ def _strict_int(raw: dict, key: str, lo: int, hi: int) -> int:
 
 def _inconclusive(outcome: str, detail: str) -> dict:
     return {"outcome": outcome, "detail": detail, "compliance": -1,
-            "quality": -1, "risk": -1, "delivered_percent": -1,
-            "reason": ""}
+            "quality": -1, "risk": -1, "quality_score_band": -1,
+            "delivered_percent": -1, "reason": ""}
 
 
 def _check_page(url: str, pin: str, evidence_hash: str) -> tuple:
@@ -293,12 +294,14 @@ def _score_nondet(spec, rubric, summary, price, cap, url, pin,
         # 10-point band, risk ceils (never crosses a threshold in the
         # supplier's favour). Consensus is exact on these values, so
         # a +/-15 raw wobble can never flip eligibility or winner.
+        raw_q = _strict_int(raw, "quality", 0, 100)
+        raw_r = _strict_int(raw, "risk", 0, 100)
         result = {"outcome": "SCORED", "detail": "",
+                  "quality_score_band": _quality_score_band(raw_q, raw_r),
                   "compliance": _band_down(
                       _strict_int(raw, "compliance", 0, 100)),
-                  "quality": _band_down(
-                      _strict_int(raw, "quality", 0, 100)),
-                  "risk": _band_up(_strict_int(raw, "risk", 0, 100)),
+                  "quality": _band_down(raw_q),
+                  "risk": _band_up(raw_r),
                   "delivered_percent": -1}
         _require(isinstance(raw["reason"], str)
                  and len(raw["reason"].strip()) > 0, "reason empty")
@@ -329,12 +332,12 @@ def _delivery_nondet(spec, rubric, note, url, pin, evidence_hash) -> dict:
         _require(isinstance(raw, dict), "verdict is not an object")
         _require(set(raw.keys()) == {"delivered_percent", "reason"},
                  "verdict schema must be exactly 2 keys")
-        percent = _band_down(
-            _strict_int(raw, "delivered_percent", 0, 100))
+        percent = (_strict_int(raw, "delivered_percent", 0, 100)
+                   // DECISION_BAND * DECISION_BAND)
         _require(isinstance(raw["reason"], str)
                  and len(raw["reason"].strip()) > 0, "reason empty")
         return {"outcome": "JUDGED", "detail": "", "compliance": -1,
-                "quality": -1, "risk": -1,
+                "quality": -1, "risk": -1, "quality_score_band": -1,
                 "delivered_percent": percent,
                 "reason": _clean(raw["reason"], MAX_REASON)}
     except Exception:
@@ -342,11 +345,21 @@ def _delivery_nondet(spec, rubric, note, url, pin, evidence_hash) -> dict:
 
 
 def _band_down(value: int) -> int:
-    return value // DECISION_BAND * DECISION_BAND
+    return value // SCORE_BAND * SCORE_BAND
 
 
 def _band_up(value: int) -> int:
-    return min(100, -(-value // DECISION_BAND) * DECISION_BAND)
+    return min(100, -(-value // SCORE_BAND) * SCORE_BAND)
+
+
+def _quality_score_band(quality: int, risk: int) -> int:
+    """The single consensus decision field for ranking: composite
+    quality score canonicalized to a 20-point band. Validators must
+    agree exactly on (eligible, this band); raw +/-15 wobble inside
+    a band cannot change the winner, and wobble across bands aborts
+    the transaction instead of settling on a divergent ranking."""
+    qs = (quality * 3 + (100 - risk)) // 4
+    return qs // DECISION_BAND * DECISION_BAND
 
 
 def _eligible(scores: dict) -> bool:
@@ -359,11 +372,12 @@ def _scores_agree(leader: dict, mine: dict) -> bool:
         return (leader["outcome"] == mine["outcome"]
                 and leader["detail"] == mine["detail"]
                 and leader["outcome"] in INCONCLUSIVE)
-    # Exact agreement on canonical decision fields: any band
-    # difference is disagreement and the transaction aborts with
-    # no state change, however close the raw scores were.
-    return all(leader[k] == mine[k]
-               for k in ("compliance", "quality", "risk"))
+    # Exact agreement on the decision field (eligibility +
+    # quality-score band): any difference aborts the transaction
+    # with no state change, however close the raw scores were.
+    return (_eligible(leader) == _eligible(mine)
+            and leader["quality_score_band"]
+            == mine["quality_score_band"])
 
 
 def _delivery_agree(leader: dict, mine: dict) -> bool:
@@ -565,7 +579,8 @@ class TenderProof(gl.Contract):
              "pinned_quote": pin, "evidence_sha256": evidence_hash,
              "submitted_at": now, "score_status": "UNSCORED",
              "score_attempts": 0, "score_next_attempt_at": 0, "compliance": -1, "quality": -1,
-             "risk": -1, "total_bps": -1, "eligible": False,
+             "risk": -1, "quality_score_band": -1, "total_bps": -1,
+             "eligible": False,
              "rationale": ""}
         self.bids_created = u256(int(self.bids_created) + 1)
         t["bid_ids"].append(bid_id)
@@ -625,6 +640,7 @@ class TenderProof(gl.Contract):
         b.update({"score_status": "SCORED",
                   "compliance": result["compliance"],
                   "quality": result["quality"], "risk": result["risk"],
+                  "quality_score_band": result["quality_score_band"],
                   "eligible": _eligible(result),
                   "rationale": result["reason"]})
         self._save_bid(b)
@@ -656,8 +672,10 @@ class TenderProof(gl.Contract):
         lowest = min(b["price"] for b in eligible)
         best, best_key = None, None
         for b in eligible:
-            total = _total_bps(b["quality"], b["risk"], b["price"],
-                               lowest, t["quality_weight_bps"])
+            price_score = (lowest * 100) // b["price"]
+            total = (t["quality_weight_bps"] * b["quality_score_band"]
+                     + (BPS - t["quality_weight_bps"])
+                     * price_score) // 100
             b["total_bps"] = total
             self._save_bid(b)
             key = (total, -b["price"], -b["submitted_at"])
