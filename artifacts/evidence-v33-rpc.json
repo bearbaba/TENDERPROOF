@@ -1,0 +1,136 @@
+{
+  "checked_at_utc": "2027-01-01T06:36:08.220123+00:00",
+  "chain_id": 61999,
+  "contract": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E",
+  "deploy_tx": "0x066e06b3849b3dcf2dfeb084d1e001976b410e9b48f9fdbd8bdc5df4d37bc2e2",
+  "explorer": "https://explorer-studio.genlayer.com/address/0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E",
+  "wallet": "0x5ca25dEE4373049BC99767Ea64644FC97a2b9CF0",
+  "contract_balance_wei": "0",
+  "stats": {
+    "bids_created": 3,
+    "conserved": true,
+    "protocol": "tenderproof-v3.3",
+    "residual_wei": 0,
+    "tenders_created": 1,
+    "total_credits_wei": 0,
+    "total_deposited_wei": 100000000000000000,
+    "total_held_wei": 0,
+    "total_withdrawn_wei": 100000000000000000
+  },
+  "protocol": "tenderproof-v3.3",
+  "source_sha256_stripped": "f0777f1e48abe7c0b29110b77c5bc249aea11dd1d1092ba3c31488c549445579",
+  "evidence_source_sha256": "f0777f1e48abe7c0b29110b77c5bc249aea11dd1d1092ba3c31488c549445579",
+  "source_hash_matches_evidence": true,
+  "receipts": [
+    {
+      "label": "deploy",
+      "tx": "0x066e06b3849b3dcf2dfeb084d1e001976b410e9b48f9fdbd8bdc5df4d37bc2e2",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "create_tender",
+      "tx": "0x54acb28dea73c797af5ba9c9fc8089e20266beaae736d43637a19a678af9589e",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "submit_bid_ba",
+      "tx": "0xfbd0ae24680041f7b8d55b4bcf582e69f38d478783a1dc00c7c7c1ea57e43381",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "submit_bid_bb",
+      "tx": "0x85ece36ddcc2b14483ae65f285c4c22025b13475c52ae47f173ecf58d0eae385",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "submit_bid_bg",
+      "tx": "0xbb0598e49336ff590148a3abc6c9831d0660eab97e7f563d05b0de33a679f0f4",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "score_ba_0",
+      "tx": "0x1a51e0cfaecde2a1404c948a5ead2595d22e6a335fee5cd41ed26e08e9de9dfc",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "score_bb_0",
+      "tx": "0xdfaa52562f5315b8fa28b4a9bbe52451d97fe14076a40c0b159cc3b902447147",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "score_bg_0",
+      "tx": "0x6bbdeb1d1451dd887b7da09cb63c25b845c4f8b9decd4d1e7dab0f1ffd5d6208",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "finalize_award",
+      "tx": "0xdd3f7b135b4758109758cc1f02e5628403fa6f78ff58ab286a33ebf024f98ced",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "submit_delivery",
+      "tx": "0xc2b1f59e44ae0d32b2be0d1da3f18ddfef3200028bea91a99b83c2fca02eb36a",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "judge_mismatch_0",
+      "tx": "0x3fb812255fbc309e83e6e6e3118535d4e0eacab6b72d0058b0a7c8c2b89918c7",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "settle_mismatch_must_fail",
+      "tx": "0xf8ab6cbb51cf82dd21a2573824ea0a6af469af8afabc938733bd2efbf4580917",
+      "exec": "FINISHED_WITH_ERROR",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "expire_unjudged_delivery",
+      "tx": "0x720e6652fa340ac4abb324ef35bd3af5c02ad4f6bea85b718e5baeb9c00b20e4",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    },
+    {
+      "label": "withdraw_buyer",
+      "tx": "0x2606a0679d23ce2fe6128c4414e41cefb7fd39c5713b817818cbdc7e1999dd76",
+      "exec": "FINISHED_WITH_RETURN",
+      "status": null,
+      "to": "0xB38f5C6eB6990C840b103B5f2712cF7b7bEBCA6E"
+    }
+  ],
+  "cashflow": {
+    "deposited": 100000000000000000,
+    "held": 0,
+    "credits": 0,
+    "withdrawn": 100000000000000000,
+    "residual": 0,
+    "conserved": true,
+    "contract_balance_equals_held_plus_credits": true
+  },
+  "chain_id_rpc": "0xf22f",
+  "chain_id_rpc_int": 61999,
+  "rpc_endpoint": "https://studio.genlayer.com/api (eth_chainId)"
+}
