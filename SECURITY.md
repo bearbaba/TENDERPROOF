@@ -26,8 +26,12 @@
 3. **Score after deadline** — `score_bid` now rejects calls after `score_deadline`.
 Regression tests: `tests/test_v31_regressions.py` (failed before, pass after; 130 total).
 
-## P0 fixes in v3.2
+## P0 fixes in v3.3
 
 - `expire_unjudged_delivery` after hard deadline refunds buyer exactly once (never-judged or PIN/EVIDENCE mismatch).
 - PIN/EVIDENCE mismatch can never settle for the winner; only FETCH/AI inconclusive keeps the pre-committed split.
 - 12 regressions (142 tests): expire timing/once, mismatch settle rejection, fetch/AI split, no buyer race, mismatch retry after page restored.
+
+## v3.3 sticky mismatch history
+
+PIN/EVIDENCE mismatch is recorded in `mismatch_seen`/`judge_history` and is never erased by a later FETCH_ERROR (incl. HTTP 504) or AI_ERROR. `settle_inconclusive_delivery` checks the full history; `expire_unjudged_delivery` ends a mismatch-history delivery refunding the buyer. A conclusive JUDGED retry after the page is restored still settles.

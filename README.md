@@ -1,6 +1,6 @@
 # TENDERPROOF
 
-**Transparent procurement as a GenLayer Intelligent Contract (v3.2).**
+**Transparent procurement as a GenLayer Intelligent Contract (v3.3).**
 
 A price-only rule buys the cheapest non-compliant bid; a human committee can judge quality but opaquely. TenderProof splits the decision: validator LLMs judge only what needs judgement — how well a bid meets the published specification/rubric and what share of the specified work delivery evidence proves — while deterministic contract code does eligibility, deadlines, price scoring, weighting, ranking, escrow and refunds. The model never moves money and never picks the winner.
 
@@ -29,9 +29,9 @@ Cap 10,000, quality weight 70%. Bid A: price 9,000, quality-score band 80 → to
 
 ## Repository
 
-- `contracts/TenderProof.py` — the Intelligent Contract (protocol `tenderproof-v3.2`).
-- `tests/test_tenderproof.py` + `tests/stub_genlayer.py` — 142 contract tests incl. adversarial consensus, inconclusive paths and accounting.
+- `contracts/TenderProof.py` — the Intelligent Contract (protocol `tenderproof-v3.3`).
+- `tests/test_tenderproof.py` + `tests/stub_genlayer.py` — 150 contract tests incl. adversarial consensus, inconclusive paths and accounting.
 - `docs/` — demo proposal/delivery pages used as hash-locked evidence.
-- `artifacts/evidence-v32.json` — Studionet deploy + demo transaction evidence.
+- `artifacts/evidence-v33.json` — Studionet deploy + demo transaction evidence.
 
 Testnet-oriented reference implementation; no real funds required or used.

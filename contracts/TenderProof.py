@@ -20,7 +20,10 @@ of the entire normalized visible excerpt it will be judged on; both
 are checked deterministically BEFORE any LLM call. Swapping the page
 after the bidding deadline is EVIDENCE_MISMATCH, never scored on trust.
 
-Inconclusive is never a verdict. Fetch failure, pin mismatch, evidence
+Inconclusive is never a verdict. Mismatch history is sticky:
+once PIN/EVIDENCE mismatch is recorded, later FETCH/AI failures
+cannot launder it into the inconclusive split; it only expires
+back to the buyer (a conclusive JUDGED retry still settles). Fetch failure, pin mismatch, evidence
 mismatch or AI/JSON failure records no punitive zero and settles
 nothing: the step is retryable within a bounded attempt budget, and
 only after the score window / hard delivery deadline does the
@@ -40,7 +43,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-PROTOCOL = "tenderproof-v3.2"
+PROTOCOL = "tenderproof-v3.3"
 BPS = 10000
 MAX_BIDS = 24
 MIN_CAP_WEI = 10 ** 15
@@ -724,6 +727,7 @@ class TenderProof(gl.Contract):
             "evidence_sha256": _validate_sha256(evidence_sha256),
             "submitted_at": _now(), "judge_status": "SUBMITTED",
             "judge_attempts": 0, "judge_next_attempt_at": 0,
+            "mismatch_seen": False, "judge_history": [],
             "delivered_percent": -1,
             "rationale": ""}
         self._save_tender(t)
@@ -786,6 +790,12 @@ class TenderProof(gl.Contract):
             result = json.loads(result)
         if result["outcome"] != "JUDGED":
             d["judge_status"] = result["outcome"]
+            # Sticky mismatch history: a later FETCH/AI failure
+            # never erases a PIN/EVIDENCE mismatch.
+            d["judge_history"] = d.get("judge_history", []) + [
+                result["outcome"]]
+            if result["outcome"] in MISMATCH_INCONCLUSIVE:
+                d["mismatch_seen"] = True
             d["judge_attempts"] += 1
             d["judge_next_attempt_at"] = _now() + RETRY_COOLDOWN_SECS
             d["rationale"] = ("Inconclusive (" + result["outcome"]
@@ -809,9 +819,12 @@ class TenderProof(gl.Contract):
         # attempt must have come back inconclusive before the
         # pre-committed split can pay the winner anything.
         _require(d["judge_attempts"] >= 1
-                 and d["judge_status"] in RETRYABLE_INCONCLUSIVE,
+                 and d["judge_status"] in RETRYABLE_INCONCLUSIVE
+                 and not d.get("mismatch_seen")
+                 and not any(o in MISMATCH_INCONCLUSIVE
+                             for o in d.get("judge_history", [])),
                  "only FETCH/AI inconclusive can settle; mismatch "
-                 "expires back to buyer")
+                 "history expires back to buyer")
         bp = t["inconclusive_winner_bp"]
         percent = bp // 100
         t["delivery"]["inconclusive_bp"] = bp
@@ -835,7 +848,10 @@ class TenderProof(gl.Contract):
                  "hard delivery deadline not reached")
         d = t["delivery"]
         _require(d["judge_status"] == "SUBMITTED"
-                 or d["judge_status"] in MISMATCH_INCONCLUSIVE,
+                 or d["judge_status"] in MISMATCH_INCONCLUSIVE
+                 or d.get("mismatch_seen")
+                 or any(o in MISMATCH_INCONCLUSIVE
+                        for o in d.get("judge_history", [])),
                  "retryable inconclusive settles by split, "
                  "judged delivery is final")
         t["status"] = "EXPIRED"
