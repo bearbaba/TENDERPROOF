@@ -55,6 +55,7 @@ MIN_GRACE_SECS = 120
 MAX_GRACE_SECS = 30 * 24 * 3600
 MAX_SCORE_ATTEMPTS = 3
 MAX_DELIVERY_ATTEMPTS = 3
+RETRY_COOLDOWN_SECS = 600  # inconclusive attempts cannot be burned instantly
 SCORE_TOLERANCE = 10
 DELIVERY_TOLERANCE = 15
 COMPLIANCE_MIN = 60
@@ -549,7 +550,7 @@ class TenderProof(gl.Contract):
              "summary_sha256": _summary_hash(summary),
              "pinned_quote": pin, "evidence_sha256": evidence_hash,
              "submitted_at": now, "score_status": "UNSCORED",
-             "score_attempts": 0, "compliance": -1, "quality": -1,
+             "score_attempts": 0, "score_next_attempt_at": 0, "compliance": -1, "quality": -1,
              "risk": -1, "total_bps": -1, "eligible": False,
              "rationale": ""}
         self.bids_created = u256(int(self.bids_created) + 1)
@@ -568,6 +569,8 @@ class TenderProof(gl.Contract):
         _require(b["score_status"] != "SCORED", "bid already scored")
         _require(b["score_attempts"] < MAX_SCORE_ATTEMPTS,
                  "score attempts exhausted")
+        _require(now >= b.get("score_next_attempt_at", 0),
+                 "score retry cooldown")
         spec, rubric = t["specification"], t["rubric"]
         summary, price, cap = b["summary"], b["price"], t["budget_cap"]
         url, pin = b["proposal_url"], b["pinned_quote"]
@@ -597,6 +600,7 @@ class TenderProof(gl.Contract):
             # Inconclusive: record attempt, no punitive zero, no settle.
             b["score_status"] = result["outcome"]
             b["score_attempts"] += 1
+            b["score_next_attempt_at"] = now + RETRY_COOLDOWN_SECS
             b["rationale"] = ("Inconclusive (" + result["outcome"]
                               + ": " + result["detail"]
                               + "); retryable, not scored zero.")
@@ -680,7 +684,8 @@ class TenderProof(gl.Contract):
             "pinned_quote": _validate_pin(pinned_quote),
             "evidence_sha256": _validate_sha256(evidence_sha256),
             "submitted_at": _now(), "judge_status": "SUBMITTED",
-            "judge_attempts": 0, "delivered_percent": -1,
+            "judge_attempts": 0, "judge_next_attempt_at": 0,
+            "delivered_percent": -1,
             "rationale": ""}
         self._save_tender(t)
         return "SUBMITTED"
@@ -713,6 +718,8 @@ class TenderProof(gl.Contract):
         d = t["delivery"]
         _require(d["judge_attempts"] < MAX_DELIVERY_ATTEMPTS,
                  "delivery judge attempts exhausted")
+        _require(_now() >= d.get("judge_next_attempt_at", 0),
+                 "delivery judge retry cooldown")
         spec, rubric = t["specification"], t["rubric"]
         note, url = d["note"], d["evidence_url"]
         pin, evidence_hash = d["pinned_quote"], d["evidence_sha256"]
@@ -740,6 +747,7 @@ class TenderProof(gl.Contract):
         if result["outcome"] != "JUDGED":
             d["judge_status"] = result["outcome"]
             d["judge_attempts"] += 1
+            d["judge_next_attempt_at"] = _now() + RETRY_COOLDOWN_SECS
             d["rationale"] = ("Inconclusive (" + result["outcome"]
                               + ": " + result["detail"]
                               + "); no money settled, retryable.")

@@ -335,15 +335,18 @@ def test_validator_within_tolerance_agrees(h):
 def test_score_retry_after_fetch_error(h):
     h.create(); h.bid()
     assert h.score("ba", None, page=Exception("x")) == "FETCH_ERROR"
-    assert h.score("ba", scores()) == "SCORED"
+    with pytest.raises(tp.gl.vm.UserError):
+        h.score("ba", scores(), now=T0 + 3602)  # cooldown
+    assert h.score("ba", scores(), now=T0 + 4202) == "SCORED"
 
 
 def test_score_attempts_exhausted(h):
     h.create(); h.bid()
-    for _ in range(3):
-        assert h.score("ba", None, page=Exception("x")) == "FETCH_ERROR"
+    for i in range(3):
+        assert h.score("ba", None, page=Exception("x"),
+                       now=T0 + 3601 + i * 601) == "FETCH_ERROR"
     with pytest.raises(tp.gl.vm.UserError):
-        h.score("ba", scores())
+        h.score("ba", scores(), now=T0 + 3601 + 3 * 601)
 
 
 @pytest.mark.parametrize("c,r,eligible", [
@@ -486,8 +489,9 @@ def test_delivery_fetch_error_no_settle_then_retry(h):
     assert judge(h, None, page=Exception("down")) == "FETCH_ERROR"
     assert h.tender()["status"] == "AWARDED"
     assert h.credit(ALICE) == 0
-    assert judge(h, {"delivered_percent": 80,
-                     "reason": "mostly"}) == "JUDGED"
+    t = h.tender()
+    assert judge(h, {"delivered_percent": 80, "reason": "mostly"},
+                 now=t["awarded_at"] + 700) == "JUDGED"
     assert h.credit(ALICE) == 9 * GEN * 80 // 100
     h.assert_conserved()
 
