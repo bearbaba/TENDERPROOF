@@ -1,52 +1,37 @@
 # TENDERPROOF
 
-**Transparent procurement as a GenLayer Intelligent Contract.**
+**Transparent procurement as a GenLayer Intelligent Contract (v2).**
 
-A price-only rule buys the cheapest non-compliant bid. A human committee can judge quality, but opaquely and slowly. TenderProof splits the decision the way GenLayer makes possible:
-
-- **The LLM, under validator consensus, judges only what needs judgement** — how well each bid meets the published specification and rubric, and whether the delivered work matches what was awarded.
-- **Deterministic contract code does everything that must be exact** — eligibility, deadlines, price scoring, weighting, ranking, escrow, refunds.
-
-The model never moves money and never picks the winner. It returns bounded scores (compliance / quality / risk, each 0–100) that the contract validates, clamps and combines with prices it already holds.
+A price-only rule buys the cheapest non-compliant bid; a human committee can judge quality but opaquely. TenderProof splits the decision: validator LLMs judge only what needs judgement — how well a bid meets the published specification/rubric and what share of the specified work delivery evidence proves — while deterministic contract code does eligibility, deadlines, price scoring, weighting, ranking, escrow and refunds. The model never moves money and never picks the winner.
 
 ## Lifecycle
 
-1. **OPEN** — `create_tender(title, specification, rubric, quality_weight_bps, bidding_seconds, delivery_seconds)` payable: `msg.value` funds the budget cap in escrow. The quality/price weight (10%–90% quality) is fixed before any bid exists, so it cannot be tuned to favour a bidder.
-2. **BIDDING** — `submit_bid(tender_id, price, proposal_url, summary)`. One bid per supplier, revisable while open; price must be within the funded cap; the buyer cannot bid. Max 24 bids so evaluation stays bounded.
-3. **AWARDED** — after the deadline anyone calls `evaluate(tender_id)`. Each proposal page is fetched and scored against spec + rubric. Eligibility is a contract rule, not a model opinion: compliance ≥ 60 and risk ≤ 80. For eligible bids:
+1. **OPEN** — `create_tender(tender_id, title, specification, rubric, quality_weight_bps, bidding_secs, score_secs, delivery_secs, grace_secs, inconclusive_winner_bp)` payable: `msg.value` funds the budget cap. Spec/rubric hashes and the quality/price weight are immutable from creation.
+2. **BIDDING** — `submit_bid(tender_id, bid_id, price, proposal_url, summary, pinned_quote, evidence_sha256)`. One revisable bid per supplier, price within cap, buyer cannot bid, max 24 bids. The bid hash-locks its proposal page (pinned quote + sha256 of the whole normalized visible excerpt); duplicate URL/summary and near-duplicate summaries (≥85% token overlap) from other suppliers are rejected.
+3. **SCORING** — after the bidding deadline anyone calls `score_bid(tender_id, bid_id)` per bid. Validators independently re-fetch the hash-locked page and re-run the judgement; they agree only if every score is within ±10 **and** both sides land on the same side of the eligibility thresholds (compliance ≥ 60, risk ≤ 80). Fetch/pin/evidence/AI failure is inconclusive: attempt recorded, no punitive zero, nothing settles, retryable up to 3 attempts.
+4. **AWARDED** — `finalize_award(tender_id)` once every bid is scored or attempts are exhausted (or the score window ends). Eligible bids: `quality_score = (3*quality + (100-risk))/4`, `price_score = 100*lowest_eligible_price/price`, `total_bps = quality_weight*quality_score + price_weight*price_score`. Highest total wins; ties break to lower price, then earlier bid. Unspent cap refunds to the buyer immediately. **The delivery deadline runs from the award moment**, so evaluation delay can never leave the winner already expired.
+5. **DELIVERED** — winner submits hash-locked delivery evidence before the delivery deadline; `judge_delivery` releases the judged percentage (validators must agree within ±15 and on the 0%/100% boundaries), the rest refunds. Inconclusive delivery settles nothing until the hard deadline (delivery + grace), then the pre-committed `inconclusive_winner_bp` split applies. No delivery by deadline refunds the price in full.
 
-   ```
-   quality_score = (3*quality + (100 - risk)) / 4
-   price_score   = 100 * lowest_eligible_price / bid_price
-   total_bps     = quality_weight*quality_score + price_weight*price_score
-   ```
-
-   Highest total wins; ties break to the lower price, then the earlier bid. The unspent part of the cap is refunded to the buyer immediately; the winning price stays in escrow. Every score and rationale is stored onchain (`get_bid`), and the award rationale is stored on the tender (`get_tender`) — the audit trail is the contract state itself.
-4. **DELIVERED** — `submit_delivery(tender_id, evidence_url, note)` (winner only). Consensus judgement estimates the delivered percentage against the specification, strictly: undocumented claims count as not delivered. That fraction of the price is released; the rest returns to the buyer.
-5. **CANCELLED** — no bids, no eligible bid, buyer cancel before award, or buyer reclaim after the delivery deadline. Full refunds in every path.
-
-Payouts are pull-based: `withdraw()` pays out accumulated credits, so a failing recipient cannot block anyone else.
-
-## Why this needs an Intelligent Contract
-
-"Does this proposal actually meet the specification?" and "was the specified work delivered?" are natural-language judgements over web evidence. No deterministic contract can answer them, and a single offchain evaluator reintroduces exactly the capture risk procurement rules exist to prevent. GenLayer validators reach consensus on the judgement; the contract keeps the arithmetic and the money deterministic.
+Payouts are pull-based credits (`withdraw()`), restored if the transfer reverts.
 
 ## Safety properties
 
-- Scores outside 0–100 or malformed model output can never win money: validators reject out-of-range results and the contract clamps everything before use.
-- A bid above the funded cap is rejected at submission, so escrow always covers the award.
-- Proposal and evidence pages are untrusted data: prompts instruct the model to ignore instructions embedded in them, and only a fixed JSON schema is accepted back.
-- Deadlines, weights and eligibility thresholds are set before evaluation and cannot be changed afterwards.
+- Content-checked consensus, not range checks: a leader score validators cannot reproduce within tolerance/threshold sides is UNDETERMINED and moves nothing.
+- Hash-locked evidence checked deterministically before any LLM call; a swapped page is `EVIDENCE_MISMATCH`, never scored on trust.
+- Inconclusive ≠ zero: fetch/AI/schema failures never settle money punitively.
+- Strict LLM schema (exact keys, integer scores); injected instructions in bid/evidence pages are untrusted data and cannot change the schema, thresholds or arithmetic.
+- Missing/invalid block datetime reverts (fail closed) instead of returning 0.
+- Accounting invariant asserted on every money write: `deposited == held + credits + withdrawn`, residual 0. No owner/admin/sweep.
 
 ## Worked example
 
-Cap 10,000, quality weight 70%. Bid A: price 9,000, quality 90, risk 20 → quality_score 87, price_score 66 (lowest 6,000) → total 8,070. Bid B: price 6,000, quality 70, risk 40 → quality_score 67, price_score 100 → total 7,690. A wins despite costing 50% more, because the buyer declared quality worth 70% up front — and anyone can recompute that from stored state.
+Cap 10,000, quality weight 70%. Bid A: price 9,000, quality 90, risk 20 → total 8,070. Bid B: price 6,000, quality 70, risk 40 → total 7,690. A wins because the buyer declared quality worth 70% up front; anyone can recompute from stored state.
 
 ## Repository
 
-- `contracts/TenderProof.py` — the Intelligent Contract (GenLayer Python, runner v0.2.16).
-- `tests/test_scoring.py` — deterministic scoring/eligibility tests mirroring the contract arithmetic.
+- `contracts/TenderProof.py` — the Intelligent Contract (protocol `tenderproof-v2`).
+- `tests/test_tenderproof.py` + `tests/stub_genlayer.py` — 109 contract tests incl. adversarial consensus, inconclusive paths and accounting.
+- `docs/` — demo proposal/delivery pages used as hash-locked evidence.
+- `artifacts/evidence-v2.json` — Studionet deploy + demo transaction evidence.
 
-## Status
-
-Testnet-oriented reference implementation. Deploy with GenLayer Studio or the GenLayer CLI against studionet; no real funds are required or used.
+Testnet-oriented reference implementation; no real funds required or used.
