@@ -592,7 +592,7 @@ def test_withdraw_restores_on_transfer_failure(h):
 
 def test_protocol_and_stats(h):
     h.create()
-    assert h.c.get_protocol_version() == "tenderproof-v3.1"
+    assert h.c.get_protocol_version() == "tenderproof-v3.2"
     s = json.loads(h.c.get_stats())
     assert s["residual_wei"] == 0 and s["tenders_created"] == 1
 

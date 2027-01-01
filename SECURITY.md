@@ -25,3 +25,9 @@
 2. **Unjudged inconclusive settle** — a delivery nobody judged could collect the inconclusive split, and bps were truncated to percent. Settle now requires >=1 judge attempt that returned inconclusive, and pays exact `price * bp / 10000`.
 3. **Score after deadline** — `score_bid` now rejects calls after `score_deadline`.
 Regression tests: `tests/test_v31_regressions.py` (failed before, pass after; 130 total).
+
+## P0 fixes in v3.2
+
+- `expire_unjudged_delivery` after hard deadline refunds buyer exactly once (never-judged or PIN/EVIDENCE mismatch).
+- PIN/EVIDENCE mismatch can never settle for the winner; only FETCH/AI inconclusive keeps the pre-committed split.
+- 12 regressions (142 tests): expire timing/once, mismatch settle rejection, fetch/AI split, no buyer race, mismatch retry after page restored.

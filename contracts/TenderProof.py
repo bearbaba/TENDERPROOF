@@ -40,7 +40,7 @@ import json
 import re
 from datetime import datetime, timezone
 
-PROTOCOL = "tenderproof-v3.1"
+PROTOCOL = "tenderproof-v3.2"
 BPS = 10000
 MAX_BIDS = 24
 MIN_CAP_WEI = 10 ** 15
@@ -72,6 +72,11 @@ STOPWORDS = frozenset(
     "that the their this to we will with".split())
 INCONCLUSIVE = ("FETCH_ERROR", "PIN_MISMATCH", "EVIDENCE_MISMATCH",
                 "AI_ERROR")
+# Retryable technical failures keep the pre-committed inconclusive
+# split. Mismatch means the served page is not the pinned evidence:
+# it can never settle for the winner, only expire back to buyer.
+RETRYABLE_INCONCLUSIVE = ("FETCH_ERROR", "AI_ERROR")
+MISMATCH_INCONCLUSIVE = ("PIN_MISMATCH", "EVIDENCE_MISMATCH")
 
 
 def _now() -> int:
@@ -804,8 +809,9 @@ class TenderProof(gl.Contract):
         # attempt must have come back inconclusive before the
         # pre-committed split can pay the winner anything.
         _require(d["judge_attempts"] >= 1
-                 and d["judge_status"] in INCONCLUSIVE,
-                 "delivery was never judged inconclusive")
+                 and d["judge_status"] in RETRYABLE_INCONCLUSIVE,
+                 "only FETCH/AI inconclusive can settle; mismatch "
+                 "expires back to buyer")
         bp = t["inconclusive_winner_bp"]
         percent = bp // 100
         t["delivery"]["inconclusive_bp"] = bp
@@ -814,6 +820,35 @@ class TenderProof(gl.Contract):
             "Delivery evidence stayed inconclusive past the hard "
             "deadline; pre-committed inconclusive split applied.",
             paid_override=t["winning_price"] * bp // BPS)
+
+    @gl.public.write
+    def expire_unjudged_delivery(self, tender_id: str) -> str:
+        """Hard deadline with no conclusive judgement and no
+        retryable-inconclusive split owed: refund the full winning
+        price to the buyer exactly once. Covers never-judged and
+        PIN/EVIDENCE mismatch; FETCH/AI inconclusive must use
+        settle_inconclusive_delivery instead (no buyer race)."""
+        t = self._tender(tender_id)
+        _require(t["status"] == "AWARDED" and t["delivery"],
+                 "no unjudged delivery to expire")
+        _require(_now() > t["delivery_deadline"] + t["grace_secs"],
+                 "hard delivery deadline not reached")
+        d = t["delivery"]
+        _require(d["judge_status"] == "SUBMITTED"
+                 or d["judge_status"] in MISMATCH_INCONCLUSIVE,
+                 "retryable inconclusive settles by split, "
+                 "judged delivery is final")
+        t["status"] = "EXPIRED"
+        d["judge_status"] = "EXPIRED"
+        d["delivered_percent"] = 0
+        d["rationale"] = ("Expired unjudged past the hard deadline; "
+                          "full winning price refunded to buyer, "
+                          "winner paid nothing.")
+        t["award_rationale"] = (
+            t["award_rationale"] + " " + d["rationale"])[:1600]
+        self._credit(t["buyer"], t["winning_price"])
+        self._save_tender(t)
+        return "EXPIRED"
 
     @gl.public.write
     def cancel(self, tender_id: str) -> str:
